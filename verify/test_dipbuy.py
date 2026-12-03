@@ -37,6 +37,20 @@ class DipbuyExecutionTests(unittest.TestCase):
 
 
 class DipbuyExitCodeTests(unittest.TestCase):
+    def test_insufficient_spy_closes_exits_nonzero_with_minimum_required(self):
+        rows = [(str(i), 100.0) for i in range(401)]
+        for count in (0, 399, 400):
+            with self.subTest(spy_closes=count):
+                output = io.StringIO()
+                with patch("verify.dipbuy.fetch", side_effect=lambda s:
+                           rows[:count] if s == "SPY" else rows), \
+                        redirect_stdout(output):
+                    with self.assertRaises(SystemExit) as raised:
+                        runpy.run_module("verify.run_dipbuy", run_name="__main__")
+                self.assertIn("SPY 데이터 부족", output.getvalue())
+                self.assertIn("최소 401개", output.getvalue())
+                self.assertEqual(raised.exception.code, 1)
+
     def test_rejection_exits_nonzero_with_constant_closes(self):
         rows = [(str(i), 100.0) for i in range(401)]
         output = io.StringIO()

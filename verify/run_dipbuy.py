@@ -6,6 +6,8 @@ import statistics as st
 from .dipbuy import (ASSETS, BASE, COST_BPS, GRID, LEVERAGED, fetch, hold, run,
                      stats)
 
+MIN_CLOSES = 401
+
 
 def line(tag, s, b, extra=""):
     win = s["sharpe"] > b["sharpe"]
@@ -20,7 +22,10 @@ def line(tag, s, b, extra=""):
 def main(argv=None) -> int:
     w, dip = BASE
     data = {s: [c for _, c in fetch(s)] for s in ASSETS}
-    data = {s: c for s, c in data.items() if len(c) > 400}
+    data = {s: c for s, c in data.items() if len(c) >= MIN_CLOSES}
+    if "SPY" not in data:
+        print(f"SPY 데이터 부족 — 배터리 실행에 종가 최소 {MIN_CLOSES}개 필요")
+        return 1
     print(f"딥바잉 배터리 — SMA({w}) 대비 −{dip:.0f}% 진입 / SMA 회복 청산")
     print(f"자산 {len(data)} · 왕복 비용 {COST_BPS:.0f}bp · 미보유 기간 무위험 연 4%\n")
 
